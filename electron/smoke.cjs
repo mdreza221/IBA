@@ -1,4 +1,4 @@
-const { app } = require('electron');
+const { app, nativeImage } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -61,6 +61,7 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
   await waitFor('document.body.textContent.includes("Template saved on this device.")');
   await mainWindow.loadURL('ponds://app/');
   await waitFor('document.body.textContent.includes("test-upload-template.png")');
+  await js("window.ImageCapture = undefined");
   await js('document.querySelector("details summary").click(); document.querySelector("input[value=auto]").click(); Array.from(document.querySelectorAll("button")).find(button => button.textContent === "Start with custom template").click()');
   await waitFor('!!document.querySelector("video")');
   assert.equal(await js('getComputedStyle(document.querySelector("video")).transform'), 'none');
@@ -132,6 +133,7 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
   await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.startsWith("2R")).click()');
   await waitFor('!!document.querySelector("video") && document.querySelector("video").readyState >= 2');
   assert.equal(await js('getComputedStyle(document.querySelector("video")).transform'), 'matrix(-1, 0, 0, 1, 0, 0)');
+  await js("window.ImageCapture = undefined");
   await js(`window.__captureTransforms = []; const originalDrawImage = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) { if (source instanceof HTMLVideoElement) {
       window.__captureTransforms.push([this.getTransform().a, this.getTransform().e, source.videoWidth]);
       this.fillStyle = "#8525ba";
@@ -193,6 +195,21 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
   await waitFor('Array.from(document.querySelectorAll("button")).some(button => !button.disabled && button.textContent.includes("START NOW"))');
   await js('document.querySelector("details summary").click(); document.querySelector("input[value=auto]").click(); Array.from(document.querySelectorAll("button")).find(button => button.textContent.includes("START NOW")).click()');
   await waitFor('document.body.textContent.includes("CHOOSE YOUR FRAME")');
+  await js(`window.ImageCapture = class {
+    async getPhotoCapabilities() {
+      return { imageWidth: { max: 4000 }, imageHeight: { max: 3000 } };
+    }
+    async takePhoto(settings) {
+      window.stillSettings = settings;
+      const canvas = document.createElement("canvas");
+      canvas.width = 4000;
+      canvas.height = 3000;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#8525ba";
+      ctx.fillRect(0, 0, 4000, 3000);
+      return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.98));
+    }
+  }; true;`);
   await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.startsWith("4R")).click()');
   await waitFor('document.body.textContent.includes("PHOTO 1 OF 1")');
   await waitFor(`document.querySelector('img[alt="Your 4R portrait"]')?.naturalWidth === 1200`);
@@ -210,6 +227,9 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
     const sampleAfter = ctx.getImageData(450, 420, 1, 1).data;
     return [portrait.naturalHeight, sampleBefore.some((value, i) => Math.abs(value - sampleAfter[i]) > 25)];
   })()`), [1800, true]);
+  assert.deepEqual(await js("window.stillSettings"), { imageWidth: 4000, imageHeight: 3000 });
+  const originalPath = path.join(root, store.data.sessions[0].photos_folder, "photo-1.jpg");
+  assert.deepEqual(nativeImage.createFromPath(originalPath).getSize(), { width: 4000, height: 3000 });
   await mainWindow.loadURL('ponds://app/admin');
   await waitFor('!!document.querySelector("input[type=password]")');
   const apiCheck = await js(`(async () => {
@@ -219,6 +239,6 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
     return Array.isArray(rows) && rows.length > 0;
   })()`);
   assert.equal(apiCheck, true);
-  console.log('PASS: frame picker, two-strip sheet export, upload/save/reload/custom export/reset template, capture modes, mirrored and unmirrored photos, save retry, two-copy 4R print, local admin API');
+  console.log('PASS: frame picker, two-strip sheet export, upload/save/reload/custom export/reset template, capture modes, mirrored and unmirrored photos, save retry, two-copy 4R print, local admin API, 12 MP still capture and video fallback');
   clearTimeout(deadline); app.exit(0);
 })().catch(error => { console.error(error); clearTimeout(deadline); app.exit(1); });

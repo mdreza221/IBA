@@ -10,6 +10,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
 import { androidBooth, api, desktopBooth, IS_DESKTOP, type ApiSession } from "./api";
+import { captureCameraPhoto, openCamera } from "./camera";
 import { loadBoothTemplate, saveBoothTemplate, validateTemplate, type ArtworkCrop, type BoothTemplate, type PhotoWindow } from "./template-store";
 
 // ─── Global CSS Animations ────────────────────────────────────────────────────
@@ -586,6 +587,7 @@ function CaptureScreen({
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isFlashing, setIsFlashing] = useState(false);
   const [captured, setCaptured] = useState(false);
+  const [captureError, setCaptureError] = useState<string | null>(null);
   const [photoToReview, setPhotoToReview] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
   const [switching, setSwitching] = useState(false);
@@ -618,42 +620,45 @@ function CaptureScreen({
   const switchCamera = useCallback(async () => {
     if (switching || countdown !== null || captured) return;
     setSwitching(true);
+    setCaptureError(null);
     const nextFacing = facingMode === "user" ? "environment" : "user";
     try {
       // Stop current tracks
       activeStreamRef.current.getTracks().forEach((t) => t.stop());
-      const newStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: nextFacing, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
+      const newStream = await openCamera(nextFacing);
       setFacingMode(nextFacing);
       attachStream(newStream);
     } catch {
-      // If back camera unavailable, reattach original
-      attachStream(activeStreamRef.current);
+      try {
+        attachStream(await openCamera(facingMode));
+      } catch {
+        setVideoReady(false);
+        setCaptureError("Could not reopen the camera. Check the camera connection and try switching cameras again.");
+      }
     } finally {
       setSwitching(false);
     }
   }, [facingMode, switching, countdown, captured, attachStream]);
 
-  const shoot = useCallback(() => {
+  const shoot = useCallback(async () => {
     const video = videoRef.current;
-    if (!video) return;
+    const stream = activeStreamRef.current;
+    const track = stream.getVideoTracks()[0];
+    if (!video || track?.readyState !== "live") return;
+    setCaptureError(null);
     setIsFlashing(true);
     setCaptured(true);
     setTimeout(() => setIsFlashing(false), 600);
-    const cvs = document.createElement("canvas");
-    cvs.width = video.videoWidth || 640;
-    cvs.height = video.videoHeight || 480;
-    const ctx = cvs.getContext("2d")!;
-    if (mirrorPhotos) {
-      ctx.translate(cvs.width, 0);
-      ctx.scale(-1, 1);
+    try {
+      const photo = await captureCameraPhoto(video, track, mirrorPhotos);
+      if (activeStreamRef.current !== stream || track.readyState !== "live") return;
+      if (captureMode === "manual") setPhotoToReview(photo);
+      else onCapture(photo);
+    } catch {
+      if (activeStreamRef.current !== stream || track.readyState !== "live") return;
+      setCaptureError("Could not take the photo. Try capturing again.");
+      setCaptured(false);
     }
-    ctx.drawImage(video, 0, 0);
-    const photo = cvs.toDataURL("image/jpeg", 0.9);
-    if (captureMode === "manual") setPhotoToReview(photo);
-    else onCapture(photo);
   }, [captureMode, mirrorPhotos, onCapture]);
 
   const retakePhoto = () => {
@@ -677,7 +682,7 @@ function CaptureScreen({
       if (c === 0) {
         if (countdownRef.current) clearInterval(countdownRef.current);
         setCountdown(null);
-        shoot();
+        void shoot();
       } else {
         setCountdown(c);
       }
@@ -687,7 +692,7 @@ function CaptureScreen({
   const shootRef = useRef(shoot);
   shootRef.current = shoot;
   useEffect(() => {
-    if (captureMode !== "auto" || !videoReady || captured || switching) return;
+    if (captureMode !== "auto" || !videoReady || captured || switching || captureError) return;
     let remaining = 3;
     setCountdown(remaining);
     const timer = setInterval(() => {
@@ -695,13 +700,13 @@ function CaptureScreen({
       if (remaining === 0) {
         clearInterval(timer);
         setCountdown(null);
-        shootRef.current();
+        void shootRef.current();
       } else {
         setCountdown(remaining);
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, [captureMode, videoReady, captured, switching, photoIndex]);
+  }, [captureMode, videoReady, captured, switching, photoIndex, captureError]);
 
   const pose = POSES[photoIndex];
   const isFront = facingMode === "user";
@@ -831,7 +836,7 @@ function CaptureScreen({
 
                 <button
                   onClick={startCountdown}
-                  disabled={captureMode === "auto" || !videoReady || switching || countdown !== null || captured}
+                  disabled={(captureMode === "auto" && !captureError) || !videoReady || switching || countdown !== null || captured}
                   aria-label="Take photo with 3-second countdown"
                   className="h-16 w-16 rounded-full flex items-center justify-center disabled:opacity-40 transition-all active:scale-95"
                   style={{
@@ -853,6 +858,7 @@ function CaptureScreen({
                 </button>
               </div>
 
+              {captureError && <p role="alert" className="text-center text-sm text-white">{captureError}</p>}
               <p className="text-center text-xs text-white/65">{captureMode === "auto" ? "Auto capture: get ready for the next photo" : "Tap to start 3-second countdown"}</p>
             </>
           )}
@@ -2254,10 +2260,7 @@ function BoothApp() {
     setRequesting(true);
     setCameraError(null);
     try {
-      const camera = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
+      const camera = await openCamera("user");
       setSelectedFrame(frame);
       setStream(camera);
       setScreen("capture");

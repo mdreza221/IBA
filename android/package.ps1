@@ -1,4 +1,4 @@
-param([string]$Sdk = $env:ANDROID_HOME, [string]$Version = '1.0.25')
+param([string]$Sdk = $env:ANDROID_HOME, [string]$Version = '1.0.26')
 
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
