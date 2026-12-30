@@ -15,13 +15,15 @@ import { loadBoothTemplate, saveBoothTemplate, validateTemplate, type ArtworkCro
 // ─── Global CSS Animations ────────────────────────────────────────────────────
 
 const FIXED_BUILD = import.meta.env.VITE_FIXED_BUILD === "true";
+const FRAME_HEIGHT = 1800;
 const TWO_STRIP_HEIGHT = 1890;
+const TWO_STRIP_INSET = (TWO_STRIP_HEIGHT - FRAME_HEIGHT) / 2;
 const STRIP_ARTWORK = "/templates/iba-2r.png";
 const PORTRAIT_ARTWORK = "/templates/iba-4r.png";
-const EVENT_NAVY = "#101d3c";
-const EVENT_CYAN = "#44bfdc";
+const EVENT_INK = "#321c22";
+const EVENT_COPPER = "#dc9a70";
 const EVENT_PARCHMENT = "#d8bb8f";
-const BG = "radial-gradient(ellipse at 70% 22%, #24456a, transparent 65%), #101d3c";
+const BG = "radial-gradient(ellipse at 70% 22%, #784238, transparent 65%), #321c22";
 const STYLES = `
   #photo-strip-print { display: none; }
   @media print {
@@ -90,18 +92,18 @@ const STYLES = `
     border: 1px solid rgba(255, 255, 255, 0.16);
   }
   .btn-grad {
-    background: linear-gradient(112deg, #6dd4ee, ${EVENT_CYAN});
-    color: #101a3b;
-    border: 1px solid #7bd9f4;
+    background: linear-gradient(112deg, #f3c6a0, ${EVENT_COPPER});
+    color: #30191e;
+    border: 1px solid #edbb99;
     transition: filter 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
   }
   .btn-grad:hover:not(:disabled) {
     filter: brightness(1.12);
     transform: translateY(-1px);
-    box-shadow: 0 8px 28px rgba(43,172,220,0.3);
+    box-shadow: 0 8px 28px rgba(190,111,73,0.3);
   }
   .btn-grad:active:not(:disabled) { transform: translateY(0); }
-  .btn-grad:focus-visible { outline: 2px solid #fff44d; outline-offset: 4px; }
+  .btn-grad:focus-visible { outline: 2px solid #ffcf9f; outline-offset: 4px; }
   .booth-heading {
     font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
     font-weight: 900;
@@ -111,15 +113,15 @@ const STYLES = `
   .strip-display {
     position: relative;
     isolation: isolate;
-    border: 1px solid rgba(126, 213, 242, 0.27);
-    background: radial-gradient(ellipse at 55% 35%, rgba(54, 94, 143, 0.42), rgba(12, 21, 53, 0.88) 78%);
-    box-shadow: inset 0 0 48px rgba(8, 13, 35, 0.42), 0 28px 62px rgba(7, 11, 32, 0.32);
+    border: 1px solid rgba(229, 175, 136, 0.27);
+    background: radial-gradient(ellipse at 55% 35%, rgba(132, 69, 56, 0.42), rgba(46, 23, 32, 0.88) 78%);
+    box-shadow: inset 0 0 48px rgba(31, 13, 16, 0.42), 0 28px 62px rgba(29, 12, 17, 0.32);
   }
   .strip-display::before {
     content: "";
     position: absolute;
     inset: 8px;
-    border: 1px solid rgba(126, 213, 242, 0.11);
+    border: 1px solid rgba(229, 175, 136, 0.11);
     pointer-events: none;
   }
   .frame-choice {
@@ -128,8 +130,8 @@ const STYLES = `
     transition: border-color 180ms ease, box-shadow 180ms ease;
   }
   .frame-choice:hover:not(:disabled), .frame-choice:focus-visible {
-    border-color: #33b4df;
-    box-shadow: 0 10px 32px rgba(7, 11, 32, 0.44);
+    border-color: #cf8b65;
+    box-shadow: 0 10px 32px rgba(29, 12, 17, 0.44);
   }
   .booth {
     position: relative;
@@ -146,15 +148,15 @@ const STYLES = `
   }
   .event-paper {
     background: radial-gradient(ellipse at 20% 12%, #f4e5c8, transparent 76%), #dbc299;
-    color: ${EVENT_NAVY};
+    color: ${EVENT_INK};
     border: 1px solid #f5e5ca;
   }
   .event-paper .glass {
-    color: ${EVENT_NAVY};
-    border-color: #101d3c40;
+    color: ${EVENT_INK};
+    border-color: #321c2240;
   }
-  .frame-choice span { color: ${EVENT_NAVY}; }
-  .frame-choice:hover span { color: #154c73; }
+  .frame-choice span { color: ${EVENT_INK}; }
+  .frame-choice:hover span { color: #783d37; }
   .glow-blob { animation: glow-pulse 5s ease-in-out infinite; }
   ::-webkit-scrollbar { width: 3px; }
   ::-webkit-scrollbar-track { background: transparent; }
@@ -162,13 +164,7 @@ const STYLES = `
 `;
 
 function EventLogo({ className }: { className: string }) {
-  return <div role="img" aria-label="GP Cloud" className={className} style={{
-    aspectRatio: "210 / 202",
-    backgroundImage: `url("${STRIP_ARTWORK}")`,
-    backgroundSize: `${1302 / 210 * 100}% ${1897 / 202 * 100}%`,
-    backgroundPosition: `${228 / (1302 - 210) * 100}% ${1582 / (1897 - 202) * 100}%`,
-    borderRadius: "6%",
-  }} />;
+  return <img src="/branding/iba-app-icon.png" alt="IBA" className={className} />;
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -205,9 +201,9 @@ function eventFrame(name: string, image: string, artworkCrop: ArtworkCrop, openi
     name, image, artworkCrop, width: 1200,
     windows: openings.map(([left, top, right, bottom]) => ({
       x: (left - artworkCrop.x) * 1200 / artworkCrop.width,
-      y: (top - artworkCrop.y) * 1800 / artworkCrop.height,
+      y: (top - artworkCrop.y) * FRAME_HEIGHT / artworkCrop.height,
       width: (right - left) * 1200 / artworkCrop.width,
-      height: (bottom - top) * 1800 / artworkCrop.height,
+      height: (bottom - top) * FRAME_HEIGHT / artworkCrop.height,
     })),
   };
 }
@@ -258,18 +254,18 @@ interface TemplateConfig {
 }
 
 function makeDefaultTemplate(name = EVENT_FRAMES[0].name, artwork = EVENT_FRAMES[0]): TemplateConfig {
-  const defaultFrame: FrameConfig = { shape: "rectangle", borderWidth: 0, borderColor: "#fff000", borderRadius: 0, shadow: false };
+  const defaultFrame: FrameConfig = { shape: "rectangle", borderWidth: 0, borderColor: "#dbad8b", borderRadius: 0, shadow: false };
   return {
     backgroundImage: artwork.image,
     artworkWidth: artwork.width,
     artworkCrop: artwork.artworkCrop,
-    artworkInset: artwork === EVENT_FRAMES[0] ? (TWO_STRIP_HEIGHT - 1800) / 2 : undefined,
+    artworkInset: artwork === EVENT_FRAMES[0] ? TWO_STRIP_INSET : undefined,
     photoWindows: artwork.windows,
     id: Date.now(),
     name,
     status: "draft",
     updated: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-    bg: { type: "solid", color1: artwork.artworkCrop ? EVENT_PARCHMENT : EVENT_NAVY, color2: EVENT_PARCHMENT },
+    bg: { type: "solid", color1: artwork.artworkCrop ? EVENT_PARCHMENT : EVENT_INK, color2: EVENT_PARCHMENT },
     campaignLogo: { url: null, x: 150, y: 30, size: 200, opacity: 1, enabled: true },
     sponsorLogo: { url: null, x: 350, y: 1720, size: 150, opacity: 0.8, enabled: true },
     frames: [{ ...defaultFrame }, { ...defaultFrame }, { ...defaultFrame }],
@@ -288,7 +284,7 @@ async function buildStrip(photos: string[], template: BoothTemplate): Promise<st
   const canvas = document.createElement("canvas");
   canvas.width = FIXED_BUILD ? 1280 : (template.width ?? 600);
   const isTwoStripSheet = template === EVENT_FRAMES[0];
-  canvas.height = FIXED_BUILD ? 1875 : isTwoStripSheet ? TWO_STRIP_HEIGHT : 1800;
+  canvas.height = FIXED_BUILD ? 1875 : isTwoStripSheet ? TWO_STRIP_HEIGHT : FRAME_HEIGHT;
   const ctx = canvas.getContext("2d")!;
   const loadImage = (src: string): Promise<HTMLImageElement> => new Promise((resolve, reject) => {
     const image = new Image();
@@ -302,12 +298,12 @@ async function buildStrip(photos: string[], template: BoothTemplate): Promise<st
     Promise.all(photos.slice(0, 3).map(loadImage)),
   ]);
   const artworkWidth = FIXED_BUILD ? artwork.naturalWidth : canvas.width;
-  const artworkHeight = FIXED_BUILD ? artwork.naturalHeight : canvas.height;
+  const artworkHeight = FIXED_BUILD ? artwork.naturalHeight : FRAME_HEIGHT;
   if (isTwoStripSheet && !FIXED_BUILD) {
     // Extend the parchment around the artwork while preserving photo proportions.
     ctx.fillStyle = EVENT_PARCHMENT;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.translate(0, (canvas.height - artworkHeight) / 2);
+    ctx.translate(0, TWO_STRIP_INSET);
   } else {
     ctx.scale(canvas.width / artworkWidth, canvas.height / artworkHeight);
   }
@@ -337,7 +333,7 @@ function Toggle({ defaultOn = false, onChange }: { defaultOn?: boolean; onChange
     <button
       onClick={() => { const next = !on; setOn(next); onChange?.(next); }}
       className={`relative w-12 h-6 rounded-full transition-all duration-300 flex-shrink-0 ${
-        on ? "bg-cyan-400" : "bg-white/15"
+        on ? "bg-orange-400" : "bg-white/15"
       }`}
     >
       <div
@@ -435,7 +431,7 @@ function WelcomeScreen({ onStart, onStartCustom, requesting = false, error, capt
         >
           <Settings size={22} className="transition-transform group-open:rotate-90" />
         </summary>
-        <div className="absolute right-0 top-16 w-80 max-h-[calc(100dvh-7rem)] overflow-y-auto max-w-[calc(100vw-2.5rem)] rounded-2xl border border-white/20 p-5 shadow-xl" style={{ background: "#202e59" }}>
+        <div className="absolute right-0 top-16 w-80 max-h-[calc(100dvh-7rem)] overflow-y-auto max-w-[calc(100vw-2.5rem)] rounded-2xl border border-white/20 p-5 shadow-xl" style={{ background: "#4a292e" }}>
           <fieldset disabled={requesting} className="w-full">
             <legend className="text-white text-sm font-semibold mb-2 flex items-center gap-2"><Settings size={16} /> Capture mode</legend>
             <div className="glass rounded-2xl p-1 flex gap-1">
@@ -453,7 +449,7 @@ function WelcomeScreen({ onStart, onStartCustom, requesting = false, error, capt
               <span className="block font-semibold">Mirror photos</span>
               <span className="mt-1 block text-xs text-white/75">Flip the preview and captured photos horizontally.</span>
             </span>
-            <input type="checkbox" checked={mirrorPhotos} disabled={requesting} onChange={event => onMirrorPhotosChange(event.target.checked)} className="size-5 shrink-0 accent-cyan-400" />
+            <input type="checkbox" checked={mirrorPhotos} disabled={requesting} onChange={event => onMirrorPhotosChange(event.target.checked)} className="size-5 shrink-0 accent-orange-400" />
           </label>
           {!FIXED_BUILD && <fieldset disabled={requesting || templateBusy} className="mt-5 border-t border-white/20 pt-4 text-white">
             <legend className="font-semibold text-sm pt-4">Photo template</legend>
@@ -500,10 +496,10 @@ function WelcomeScreen({ onStart, onStartCustom, requesting = false, error, capt
           ) : (
             <>
               <div className="relative z-10 -rotate-12 shadow-2xl lg:scale-125">
-                <StripPreview config={previewConfig(EVENT_FRAMES[1])} photos={[]} scale={0.09} />
+                <StripPreview config={previewConfig(EVENT_FRAMES[1])} showPlaceholders scale={0.09} />
               </div>
               <div className="rotate-8 -translate-y-3 shadow-2xl lg:scale-125">
-                <StripPreview config={previewConfig(EVENT_FRAMES[0])} scale={0.09} />
+                <StripPreview config={previewConfig(EVENT_FRAMES[0])} showPlaceholders scale={0.09} />
               </div>
             </>
           )}
@@ -559,12 +555,12 @@ function FramePicker({ onSelect, onBack, requesting, error }: {
     <main className="min-h-dvh flex flex-col items-center justify-center px-4 py-8 text-white">
       <div className="w-full max-w-2xl">
         <button onClick={onBack} disabled={requesting} className="glass rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-50">← Back</button>
-        <h1 className="booth-heading mt-5 text-center text-4xl text-[#f1faff] uppercase sm:text-5xl">CHOOSE YOUR FRAME</h1>
+        <h1 className="booth-heading mt-5 text-center text-4xl text-[#fff4e7] uppercase sm:text-5xl">CHOOSE YOUR FRAME</h1>
         <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-5">
           {EVENT_FRAMES.map(frame => (
-            <button key={frame.name} onClick={() => onSelect(frame)} disabled={requesting} className="frame-choice group flex flex-col items-center gap-5 rounded-xl px-1 py-5 text-center focus-visible:outline-2 focus-visible:outline-[#63d3ea] disabled:opacity-60 sm:py-7">
-              <StripPreview config={makeDefaultTemplate(frame.name, frame)} photos={frame === EVENT_FRAMES[1] ? [] : undefined} scale={0.105} />
-              <span className="font-semibold text-[#f1faff] group-hover:text-[#f2dfbd]">{frame.name}</span>
+            <button key={frame.name} onClick={() => onSelect(frame)} disabled={requesting} className="frame-choice group flex flex-col items-center gap-5 rounded-xl px-1 py-5 text-center focus-visible:outline-2 focus-visible:outline-[#e8aa81] disabled:opacity-60 sm:py-7">
+              <StripPreview config={makeDefaultTemplate(frame.name, frame)} showPlaceholders scale={0.105} />
+              <span className="font-semibold text-[#fff4e7] group-hover:text-[#f2dfbd]">{frame.name}</span>
             </button>
           ))}
         </div>
@@ -732,7 +728,7 @@ function CaptureScreen({
                 <div
                   key={i}
                   className={`w-3.5 h-3.5 rounded-full transition-all duration-300 ${
-                    i < photoIndex ? "bg-emerald-400" : i === photoIndex ? "bg-[#fff44d] scale-110" : "bg-white/18"
+                    i < photoIndex ? "bg-emerald-400" : i === photoIndex ? "bg-[#ffcf9f] scale-110" : "bg-white/18"
                   }`}
                 />
               ))}
@@ -741,7 +737,7 @@ function CaptureScreen({
 
         {/* Camera feed */}
         <div className="strip-display p-2">
-          <div className="relative overflow-hidden bg-[#0c1431]" style={{ aspectRatio }}>
+          <div className="relative overflow-hidden bg-[#26171b]" style={{ aspectRatio }}>
             <video
               ref={videoRef}
               onPlaying={() => setVideoReady(true)}
@@ -839,11 +835,11 @@ function CaptureScreen({
                   aria-label="Take photo with 3-second countdown"
                   className="h-16 w-16 rounded-full flex items-center justify-center disabled:opacity-40 transition-all active:scale-95"
                   style={{
-                    background: "linear-gradient(135deg, #73d7f5, #2aa6d1)",
-                    boxShadow: "0 0 0 4px rgba(115,215,245,0.24), 0 0 0 10px rgba(115,215,245,0.08)",
+                    background: "linear-gradient(135deg, #f3c6a0, #dc9a70)",
+                    boxShadow: "0 0 0 4px rgba(243,198,160,0.24), 0 0 0 10px rgba(243,198,160,0.08)",
                   }}
                 >
-                  <Camera size={30} className="text-[#101a3b]" />
+                  <Camera size={30} className="text-[#30191e]" />
                 </button>
 
                 {/* Camera flip button (bottom row, larger touch target) */}
@@ -892,7 +888,7 @@ function GeneratingScreen({ photos, frame }: { photos: string[]; frame: BoothTem
       </div>}
 
       <h2
-        className="booth-heading mb-2 text-center text-4xl text-[#f1faff]"
+        className="booth-heading mb-2 text-center text-4xl text-[#fff4e7]"
       >
         CREATING YOUR STRIP
       </h2>
@@ -953,7 +949,7 @@ function ResultScreen({
     >
       <div className="mb-8 text-center">
         <h2
-          className="booth-heading text-4xl text-[#f1faff] sm:text-5xl"
+          className="booth-heading text-4xl text-[#fff4e7] sm:text-5xl"
         >
           {userName
             ? `LOOKING GREAT, ${userName.split(" ")[0].toUpperCase()}!`
@@ -1037,7 +1033,7 @@ function ThankYouScreen({ onReset, stripUrl }: { onReset: () => void; stripUrl: 
       className="min-h-screen flex flex-col items-center justify-center px-6 text-center"
     >
       <h2
-        className="booth-heading mb-3 text-5xl text-[#f1faff]"
+        className="booth-heading mb-3 text-5xl text-[#fff4e7]"
       >
         THANK YOU!
       </h2>
@@ -1084,7 +1080,7 @@ function SliderField({
         type="range" min={min} max={max} step={step} value={value}
         onChange={(e) => onChange(parseFloat(e.target.value))}
         className="w-full h-1.5 rounded-full appearance-none cursor-pointer"
-        style={{ accentColor: "#2387aa" }}
+        style={{ accentColor: "#af654f" }}
       />
     </div>
   );
@@ -1100,7 +1096,7 @@ function EditorTextInput({
       <label className="text-white/50 text-xs mb-1.5 block">{label}</label>
       <input
         value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-        className="w-full bg-white/8 border border-white/12 rounded-xl px-3 py-2.5 text-white text-sm outline-none focus:border-cyan-400 transition-colors placeholder:text-white/20"
+        className="w-full bg-white/8 border border-white/12 rounded-xl px-3 py-2.5 text-white text-sm outline-none focus:border-orange-400 transition-colors placeholder:text-white/20"
       />
     </div>
   );
@@ -1114,8 +1110,8 @@ const SAMPLE_PHOTOS = [
   "/samples/photo-3.jpg",
 ];
 
-function StripPreview({ config, scale = 0.3, photos = SAMPLE_PHOTOS }: { config: TemplateConfig; scale?: number; photos?: string[] }) {
-  const W = config.artworkWidth ?? 600, H = 1800;
+function StripPreview({ config, scale = 0.3, photos = SAMPLE_PHOTOS, showPlaceholders = false }: { config: TemplateConfig; scale?: number; photos?: string[]; showPlaceholders?: boolean }) {
+  const W = config.artworkWidth ?? 600, H = FRAME_HEIGHT;
   const inset = config.artworkInset ?? 0;
   const sW = W * scale, sH = (H + inset * 2) * scale;
   const crop = config.artworkCrop;
@@ -1133,7 +1129,9 @@ function StripPreview({ config, scale = 0.3, photos = SAMPLE_PHOTOS }: { config:
     <div style={{ width: sW, height: sH, position: "relative", overflow: "hidden", flexShrink: 0, ...bgStyle }}>
       {config.backgroundImage && <div aria-hidden="true" style={{
         position: "absolute", left: 0, right: 0, top: inset * scale, height: H * scale,
-        backgroundImage: `url(${config.backgroundImage})`, ...artworkStyle,
+        backgroundImage: `url(${config.backgroundImage})`,
+        filter: showPlaceholders ? "grayscale(1) sepia(0.55)" : undefined,
+        ...artworkStyle,
       }} />}
       {/* Title */}
       {config.title && (
@@ -1186,7 +1184,11 @@ function StripPreview({ config, scale = 0.3, photos = SAMPLE_PHOTOS }: { config:
             overflow: "hidden",
             border: !isPolaroid ? `${frame.borderWidth * scale}px solid ${frame.borderColor}` : `${2 * scale}px solid white`,
           }}>
-            {photo && <img src={photo} alt="" style={{ width: "100%", height: photoH, objectFit: "cover", display: "block" }} />}
+            {showPlaceholders ? (
+              <div aria-hidden="true" className="photo-placeholder grid h-full place-items-center bg-gradient-to-br from-[#f7e4cc] to-[#d7a88e] text-[#743f38]">
+                <Camera size={Math.min(fw, fh) * 0.32} strokeWidth={1.55} />
+              </div>
+            ) : photo && <img src={photo} alt="" style={{ width: "100%", height: photoH, objectFit: "cover", display: "block" }} />}
             {isPolaroid && (
               <div style={{
                 height: fh - photoH, display: "flex", alignItems: "center", justifyContent: "center",
@@ -1237,12 +1239,12 @@ function StripPreview({ config, scale = 0.3, photos = SAMPLE_PHOTOS }: { config:
 type EditorTab = "background" | "logos" | "frames" | "text";
 
 const BG_PRESETS = [
-  { color1: "#202e59", color2: "#D97593" },
-  { color1: "#0F172A", color2: "#1E3A5F" },
+  { color1: "#4a292e", color2: "#D97593" },
+  { color1: "#351e26", color2: "#744638" },
   { color1: "#14532D", color2: "#166534" },
   { color1: "#7F1D1D", color2: "#450A0A" },
   { color1: "#1C1917", color2: "#44403C" },
-  { color1: "#312E81", color2: "#644ba4" },
+  { color1: "#51212f", color2: "#904256" },
 ];
 
 function TemplateEditor({
@@ -1293,7 +1295,7 @@ function TemplateEditor({
       : "bg-amber-500/20 text-amber-400";
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: EVENT_NAVY }}>
+    <div className="min-h-screen flex flex-col" style={{ background: EVENT_INK }}>
       {/* Top bar */}
       <div
         className="flex items-center gap-3 px-5 py-3.5 flex-shrink-0"
@@ -1305,7 +1307,7 @@ function TemplateEditor({
         <input
           value={config.name}
           onChange={(e) => update({ name: e.target.value })}
-          className="flex-1 bg-white/6 border border-white/12 rounded-xl px-4 py-2 text-white font-bold outline-none focus:border-cyan-400 transition-colors text-sm min-w-0"
+          className="flex-1 bg-white/6 border border-white/12 rounded-xl px-4 py-2 text-white font-bold outline-none focus:border-orange-400 transition-colors text-sm min-w-0"
           placeholder="Template name"
         />
         <span className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${statusCls}`}>
@@ -1341,7 +1343,7 @@ function TemplateEditor({
                 onClick={() => setActiveTab(t.id)}
                 className={`flex-1 py-3 text-xs font-bold uppercase tracking-wide transition-colors ${
                   activeTab === t.id
-                    ? "text-cyan-400 border-b-2 border-cyan-400"
+                    ? "text-orange-400 border-b-2 border-orange-400"
                     : "text-white/35 hover:text-white/65"
                 }`}
               >
@@ -1391,7 +1393,7 @@ function TemplateEditor({
                     <input type="color" value={config.bg.color1} onChange={(e) => updateBg({ color1: e.target.value })}
                       className="w-11 h-9 rounded-lg border-0 cursor-pointer p-0.5 bg-white/10" />
                     <input value={config.bg.color1} onChange={(e) => updateBg({ color1: e.target.value })}
-                      className="flex-1 bg-white/8 border border-white/12 rounded-xl px-3 py-2 text-white text-sm outline-none focus:border-cyan-400 font-mono uppercase" />
+                      className="flex-1 bg-white/8 border border-white/12 rounded-xl px-3 py-2 text-white text-sm outline-none focus:border-orange-400 font-mono uppercase" />
                   </div>
                 </div>
 
@@ -1402,7 +1404,7 @@ function TemplateEditor({
                       <input type="color" value={config.bg.color2} onChange={(e) => updateBg({ color2: e.target.value })}
                         className="w-11 h-9 rounded-lg border-0 cursor-pointer p-0.5 bg-white/10" />
                       <input value={config.bg.color2} onChange={(e) => updateBg({ color2: e.target.value })}
-                        className="flex-1 bg-white/8 border border-white/12 rounded-xl px-3 py-2 text-white text-sm outline-none focus:border-cyan-400 font-mono uppercase" />
+                        className="flex-1 bg-white/8 border border-white/12 rounded-xl px-3 py-2 text-white text-sm outline-none focus:border-orange-400 font-mono uppercase" />
                     </div>
                   </div>
                 )}
@@ -1426,7 +1428,7 @@ function TemplateEditor({
                       {/* Upload zone */}
                       <div
                         onClick={() => fileRef.current?.click()}
-                        className="relative h-20 rounded-xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition-colors hover:border-cyan-400/50"
+                        className="relative h-20 rounded-xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition-colors hover:border-orange-400/50"
                         style={{ borderColor: logo.url ? "rgba(213,21,128,0.4)" : "rgba(255,255,255,0.18)" }}
                       >
                         {logo.url ? (
@@ -1478,7 +1480,7 @@ function TemplateEditor({
                       <div className="flex items-center justify-between">
                         <span className="text-white font-semibold text-sm">Frame {i + 1}</span>
                         <button onClick={() => applyFrameToAll(i)}
-                          className="text-cyan-400 text-xs font-semibold hover:text-cyan-300 transition-colors">
+                          className="text-orange-400 text-xs font-semibold hover:text-orange-300 transition-colors">
                           Apply to all
                         </button>
                       </div>
@@ -1508,7 +1510,7 @@ function TemplateEditor({
                             className="w-11 h-9 rounded-lg border-0 cursor-pointer p-0.5 bg-white/10" />
                           <input value={frame.borderColor}
                             onChange={(e) => updateFrame(i, { borderColor: e.target.value })}
-                            className="flex-1 bg-white/8 border border-white/12 rounded-xl px-3 py-2 text-white text-sm outline-none focus:border-cyan-400 font-mono uppercase" />
+                            className="flex-1 bg-white/8 border border-white/12 rounded-xl px-3 py-2 text-white text-sm outline-none focus:border-orange-400 font-mono uppercase" />
                         </div>
                       </div>
 
@@ -1647,7 +1649,7 @@ function AdminLogin({ onLogin, onBack }: { onLogin: () => void; onBack?: () => v
         <div className="text-center mb-8">
           <EventLogo className="mx-auto mb-6 w-28" />
           <div className="inline-flex items-center gap-2 glass px-5 py-2 rounded-full mb-6">
-            <Settings size={15} className="text-cyan-400" />
+            <Settings size={15} className="text-orange-400" />
             <span className="text-white font-black tracking-widest text-sm">ADMIN PANEL</span>
           </div>
           <h1
@@ -1666,7 +1668,7 @@ function AdminLogin({ onLogin, onBack }: { onLogin: () => void; onBack?: () => v
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               type="email"
-              className="w-full bg-white/8 border border-white/12 rounded-xl px-4 py-4 text-white placeholder:text-white/22 outline-none focus:border-cyan-400 transition-colors text-sm"
+              className="w-full bg-white/8 border border-white/12 rounded-xl px-4 py-4 text-white placeholder:text-white/22 outline-none focus:border-orange-400 transition-colors text-sm"
             />
           </div>
           <div>
@@ -1676,10 +1678,10 @@ function AdminLogin({ onLogin, onBack }: { onLogin: () => void; onBack?: () => v
               onChange={(e) => setPassword(e.target.value)}
               type="password"
               placeholder="Enter any password to demo"
-              className="w-full bg-white/8 border border-white/12 rounded-xl px-4 py-4 text-white placeholder:text-white/22 outline-none focus:border-cyan-400 transition-colors text-sm"
+              className="w-full bg-white/8 border border-white/12 rounded-xl px-4 py-4 text-white placeholder:text-white/22 outline-none focus:border-orange-400 transition-colors text-sm"
             />
           </div>
-          <button type="button" className="text-cyan-400 text-sm hover:text-cyan-300 transition-colors">
+          <button type="button" className="text-orange-400 text-sm hover:text-orange-300 transition-colors">
             Forgot password?
           </button>
           {error && <p className="text-red-400 text-sm">{error}</p>}
@@ -1737,7 +1739,7 @@ function SettingsPanel() {
                   <Toggle key={`${key}-${values[key]}`} defaultOn={values[key] as boolean} onChange={(value) => update(key, value)} />
                 ) : (
                   <input value={values[key] as string} onChange={(event) => update(key, event.target.value)}
-                    className="bg-white/8 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-cyan-400 transition-colors w-44 text-right" />
+                    className="bg-white/8 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-orange-400 transition-colors w-44 text-right" />
                 )}
               </div>
             ))}
@@ -1846,11 +1848,11 @@ function AdminDashboard({
     s === "downloaded"
       ? "bg-emerald-500/18 text-emerald-400"
       : s === "printed"
-        ? "bg-blue-500/18 text-blue-400"
+        ? "bg-rose-500/18 text-rose-400"
         : "bg-amber-500/18 text-amber-400";
 
   return (
-    <div className="min-h-screen flex" style={{ background: EVENT_NAVY }}>
+    <div className="min-h-screen flex" style={{ background: EVENT_INK }}>
       {/* Sidebar backdrop on mobile */}
       {sidebarOpen && (
         <div
@@ -1865,7 +1867,7 @@ function AdminDashboard({
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
         style={{
-          background: "rgba(38,25,73,0.97)",
+          background: "rgba(65,35,43,0.97)",
           backdropFilter: "blur(24px)",
           borderRight: "1px solid rgba(255,255,255,0.07)",
         }}
@@ -1932,7 +1934,7 @@ function AdminDashboard({
           </div>
           <div
             className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-black"
-            style={{ background: "linear-gradient(135deg, #2387aa, #29a7d2)" }}
+            style={{ background: "linear-gradient(135deg, #af654f, #e5a279)" }}
           >
             A
           </div>
@@ -1944,11 +1946,11 @@ function AdminDashboard({
           {section === "dashboard" && (
             <>
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                <StatCard label="Total Sessions" value={String(sessions.length)} color="rgba(41,167,210,0.28)" icon={<Camera size={19} className="text-cyan-300" />} />
-                <StatCard label="Strips Generated" value={String(sessions.filter((item) => item.status !== "pending").length)} color="rgba(48,147,202,0.28)" icon={<Film size={19} className="text-sky-300" />} />
+                <StatCard label="Total Sessions" value={String(sessions.length)} color="rgba(192,117,77,0.28)" icon={<Camera size={19} className="text-orange-300" />} />
+                <StatCard label="Strips Generated" value={String(sessions.filter((item) => item.status !== "pending").length)} color="rgba(206,145,79,0.28)" icon={<Film size={19} className="text-amber-300" />} />
                 <StatCard label="Downloads" value={String(sessions.filter((item) => item.status === "downloaded").length)} color="rgba(16,185,129,0.28)" icon={<Download size={19} className="text-emerald-300" />} />
                 <StatCard label="Prints" value={String(sessions.filter((item) => item.status === "printed").length)} color="rgba(245,158,11,0.28)" icon={<Printer size={19} className="text-amber-300" />} />
-                <StatCard label="Today's Sessions" value={String(sessions.filter((item) => new Date(item.time).toDateString() === todayKey).length)} color="rgba(59,130,246,0.28)" icon={<Clock size={19} className="text-blue-300" />} />
+                <StatCard label="Today's Sessions" value={String(sessions.filter((item) => new Date(item.time).toDateString() === todayKey).length)} color="rgba(199,101,117,0.28)" icon={<Clock size={19} className="text-rose-300" />} />
                 <StatCard label="Active Template" value={activeTemplate?.name || "None"} color="rgba(239,68,68,0.28)" icon={<CheckCircle size={19} className="text-red-300" />} />
               </div>
 
@@ -1958,8 +1960,8 @@ function AdminDashboard({
                   <BarChart data={chartData} barSize={26}>
                     <defs>
                       <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#2387aa" />
-                        <stop offset="100%" stopColor="#29a7d2" />
+                        <stop offset="0%" stopColor="#af654f" />
+                        <stop offset="100%" stopColor="#e5a279" />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
@@ -1967,7 +1969,7 @@ function AdminDashboard({
                     <YAxis stroke="transparent" tick={{ fill: "rgba(255,255,255,0.38)", fontSize: 12 }} />
                     <Tooltip
                       contentStyle={{
-                        background: "#202e59", border: "1px solid rgba(255,255,255,0.12)",
+                        background: "#4a292e", border: "1px solid rgba(255,255,255,0.12)",
                         borderRadius: 12, color: "#fff", fontSize: 13,
                       }}
                       cursor={{ fill: "rgba(255,255,255,0.04)" }}
@@ -1980,7 +1982,7 @@ function AdminDashboard({
               <div className="glass rounded-2xl overflow-hidden">
                 <div className="px-6 py-4 flex items-center justify-between border-b border-white/7">
                   <h3 className="text-white font-bold text-sm">Recent Sessions</h3>
-                  <button onClick={() => onSection("sessions")} className="text-cyan-400 text-xs hover:text-cyan-300 transition-colors">
+                  <button onClick={() => onSection("sessions")} className="text-orange-400 text-xs hover:text-orange-300 transition-colors">
                     View all →
                   </button>
                 </div>
@@ -1989,7 +1991,7 @@ function AdminDashboard({
                     <div key={s.id} className="px-6 py-3.5 flex items-center gap-4 hover:bg-white/3 transition-colors">
                       <div
                         className="w-9 h-9 rounded-full flex items-center justify-center text-white font-black text-sm flex-shrink-0"
-                        style={{ background: "linear-gradient(135deg, #2387aa, #29a7d2)" }}
+                        style={{ background: "linear-gradient(135deg, #af654f, #e5a279)" }}
                       >
                         {s.name[0]}
                       </div>
@@ -2088,7 +2090,7 @@ function AdminDashboard({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search by name or session ID…"
-                    className="w-full bg-white/6 border border-white/10 rounded-xl pl-11 pr-4 py-3 text-white placeholder:text-white/22 outline-none focus:border-cyan-400 transition-colors text-sm"
+                    className="w-full bg-white/6 border border-white/10 rounded-xl pl-11 pr-4 py-3 text-white placeholder:text-white/22 outline-none focus:border-orange-400 transition-colors text-sm"
                   />
                 </div>
                 <button className="glass px-5 py-3 rounded-xl text-white/60 text-sm font-medium flex items-center justify-center gap-2 hover:bg-white/8 transition-colors">
@@ -2117,7 +2119,7 @@ function AdminDashboard({
                         className="hover:bg-white/3 transition-colors"
                         style={idx < filtered.length - 1 ? { borderBottom: "1px solid rgba(255,255,255,0.04)" } : {}}
                       >
-                        <td className="px-5 py-4 text-cyan-400 text-sm font-mono">{s.id}</td>
+                        <td className="px-5 py-4 text-orange-400 text-sm font-mono">{s.id}</td>
                         <td className="px-5 py-4 text-white text-sm font-medium">{s.name}</td>
                         <td className="px-5 py-4 text-white/55 text-sm">{s.phone}</td>
                         <td className="px-5 py-4 text-white/45 text-sm whitespace-nowrap">{new Date(s.time).toLocaleString()}</td>
@@ -2187,7 +2189,7 @@ function AdminDashboard({
                           <div className="flex items-center gap-2">
                             <input
                               defaultValue={f.value as string}
-                              className="bg-white/8 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-cyan-400 transition-colors w-44 text-right"
+                              className="bg-white/8 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-orange-400 transition-colors w-44 text-right"
                             />
                             {f.suffix && <span className="text-white/35 text-xs w-7">{f.suffix}</span>}
                           </div>

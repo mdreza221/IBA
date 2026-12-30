@@ -5,11 +5,11 @@
       <stop offset="1" stop-color="#d8bb8f"/>
     </linearGradient>
   </defs>
-  <rect x="8" y="8" width="496" height="496" rx="110" fill="#101d3c"/>
+  <rect x="8" y="8" width="496" height="496" rx="110" fill="#321c22"/>
   <rect x="31" y="31" width="450" height="450" rx="91" fill="url(#paper)"/>
-  <rect x="49" y="49" width="414" height="414" rx="77" fill="none" stroke="#101d3c" stroke-opacity=".2" stroke-width="4"/>
-  <path d="M105 331V191a24 24 0 0 1 24-24h58l22-34h94l22 34h58a24 24 0 0 1 24 24v140a24 24 0 0 1-24 24H129a24 24 0 0 1-24-24Z" fill="#101d3c" stroke="#44bfdc" stroke-width="13" stroke-linejoin="round"/>
-  <circle cx="373" cy="196" r="9" fill="#44bfdc"/>
+  <rect x="49" y="49" width="414" height="414" rx="77" fill="none" stroke="#321c22" stroke-opacity=".2" stroke-width="4"/>
+  <path d="M105 331V191a24 24 0 0 1 24-24h58l22-34h94l22 34h58a24 24 0 0 1 24 24v140a24 24 0 0 1-24 24H129a24 24 0 0 1-24-24Z" fill="#321c22" stroke="#b96d55" stroke-width="13" stroke-linejoin="round"/>
+  <circle cx="373" cy="196" r="9" fill="#b96d55"/>
   <path d="M151 218h23v84h-23zm43 0h45q25 0 25 22 0 13-10 18 16 4 16 19 0 25-29 25h-47zm23 17v15h20q5 0 5-8t-5-7zm0 32v18h22q8 0 8-9t-8-9zm91-49h26l32 84h-24l-6-17h-31l-6 17h-24zm3 49h19l-9-27z" fill="#f5e6cb" fill-rule="evenodd"/>
-  <path d="M208 395h96" stroke="#101d3c" stroke-width="8" stroke-linecap="round"/>
+  <path d="M208 395h96" stroke="#321c22" stroke-width="8" stroke-linecap="round"/>
 </svg>

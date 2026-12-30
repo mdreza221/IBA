@@ -54,7 +54,7 @@ else {
     });
     session.defaultSession.setPermissionCheckHandler((contents, permission, origin) => contents === mainWindow?.webContents && origin.startsWith('ponds://app') && permission === 'media');
     session.defaultSession.webRequest.onBeforeRequest((details, callback) => callback({ cancel: /^https?:/.test(details.url) }));
-    mainWindow = new BrowserWindow({ fullscreen: true, autoHideMenuBar: true, width: 1280, height: 900, minWidth: 700, minHeight: 650, backgroundColor: '#101d3c', icon: path.join(bundle, 'branding', 'iba-app-icon.png'), title: APP_NAME, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+    mainWindow = new BrowserWindow({ fullscreen: true, autoHideMenuBar: true, width: 1280, height: 900, minWidth: 700, minHeight: 650, backgroundColor: '#321c22', icon: path.join(bundle, 'branding', 'iba-app-icon.png'), title: APP_NAME, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
     let printing = false;
     let phoneReceiver;
     let configuringPhonePrint = false;

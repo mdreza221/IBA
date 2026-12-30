@@ -24,9 +24,11 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
   await mainWindow.loadURL('ponds://app/');
   await waitFor('document.querySelector("h1")?.textContent === "60 Years of IBA"');
   assert.equal(await js('!!document.querySelector(".event-paper")'), true);
-  await waitFor('!!document.querySelector(".strip-display img")');
-  const firstStripPhotoTop = await js('document.querySelector(".strip-display img").parentElement.offsetTop');
+  await waitFor('!!document.querySelector(".strip-display .photo-placeholder")');
+  const firstStripPhotoTop = await js('document.querySelectorAll(".strip-display .photo-placeholder")[1].parentElement.offsetTop');
   assert.ok(firstStripPhotoTop >= 16 && firstStripPhotoTop <= 18);
+  assert.equal(await js('document.querySelectorAll(".strip-display .photo-placeholder").length'), 7);
+  assert.equal(await js('document.querySelectorAll(".strip-display img").length'), 0);
 
   assert.equal(await js(`Promise.all(["iba-2r.png", "iba-4r.png"].map(async name => {
     const image = new Image();
@@ -130,7 +132,13 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
   await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.startsWith("2R")).click()');
   await waitFor('!!document.querySelector("video") && document.querySelector("video").readyState >= 2');
   assert.equal(await js('getComputedStyle(document.querySelector("video")).transform'), 'matrix(-1, 0, 0, 1, 0, 0)');
-  await js(`window.__captureTransforms = []; const originalDrawImage = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) { if (source instanceof HTMLVideoElement) window.__captureTransforms.push([this.getTransform().a, this.getTransform().e, source.videoWidth]); return originalDrawImage.call(this, source, ...args); }; true;`);
+  await js(`window.__captureTransforms = []; const originalDrawImage = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) { if (source instanceof HTMLVideoElement) {
+      window.__captureTransforms.push([this.getTransform().a, this.getTransform().e, source.videoWidth]);
+      this.fillStyle = "#8525ba";
+      this.fillRect(0, 0, source.videoWidth, source.videoHeight);
+      return;
+    }
+    return originalDrawImage.call(this, source, ...args); }; true;`);
   await delay(4000);
   assert.equal(await js('document.body.textContent.includes("PHOTO 1 OF 3")'), true);
   for (let photo = 1; photo <= 3; photo++) {
@@ -147,9 +155,20 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
   const result = await js(`(async () => {
     const image = document.querySelector('img[alt="Your two 2R photo strips"]');
     await image.decode();
-    return [image.naturalWidth, image.naturalHeight, document.querySelectorAll('#photo-strip-print img').length];
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    const isPhoto = (x, y) => {
+      const [red, green, blue] = ctx.getImageData(x, y, 1, 1).data;
+      return Math.abs(red - 133) < 20 && Math.abs(green - 37) < 20 && Math.abs(blue - 186) < 20;
+    };
+    const aligned = [285, 900].every(x => [[185, 610], [661, 1086], [1136, 1561]].every(([top, bottom]) =>
+      isPhoto(x, top + 2) && isPhoto(x, bottom - 3) && !isPhoto(x, top - 4) && !isPhoto(x, bottom + 4)));
+    return [image.naturalWidth, image.naturalHeight, document.querySelectorAll('#photo-strip-print img').length, aligned];
   })()`);
-  assert.deepEqual(result, [1200, 1890, 1], 'Both strips must print together on a 4 x 6.3-inch sheet');
+  assert.deepEqual(result, [1200, 1890, 1, true], 'Both strips must fill their photo openings on a 4 x 6.3-inch sheet');
   const stripPrint = new Promise((resolve, reject) => {
     app.once('browser-window-created', (_event, window) => {
       window.webContents.print = (options, callback) => {

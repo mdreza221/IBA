@@ -3,7 +3,7 @@
 
 ## Offline Android app
 
-Install `release/IBA-1.0.23-Android.apk` on an Android 10 or later device with an up-to-date Android System WebView, then grant camera access. The APK is debug-signed for sideloading and includes the IBA 2R strip and 4R portrait layouts, with Manual mode retakes. Enable Android Auto-rotate to use the booth in portrait or landscape.
+Install `release/IBA-1.0.25-Android.apk` on an Android 10 or later device with an up-to-date Android System WebView, then grant camera access. The APK is debug-signed for sideloading and includes the IBA 2R strip and 4R portrait layouts, with Manual mode retakes. Enable Android Auto-rotate to use the booth in portrait or landscape.
 
 The app saves the original photos and the finished print sheet to `Pictures/IBA`.
 
@@ -25,7 +25,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File android/package.ps1 -Sdk
 
 ## Offline Windows app
 
-Run `release/IBA-1.0.23-Windows.exe`. This is a portable Windows x64 app;
+Run `release/IBA-1.0.25-Windows.exe`. This is a portable Windows x64 app;
 no installation, server, Python, database, or internet connection is needed.
 Windows must allow camera access for desktop apps.
 
@@ -59,7 +59,7 @@ npm.cmd install
 npm.cmd run desktop:package
 ```
 
-Output: `release/IBA-1.0.23-Windows.exe`.
+Output: `release/IBA-1.0.25-Windows.exe`.
 Run `npm.cmd run test:desktop` for file persistence tests and
 `npm.cmd run test:desktop:smoke` for offline UI and simulated-camera tests.
 The latter stores test captures separately in `.desktop-test-data`.
