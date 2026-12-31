@@ -998,7 +998,7 @@ function ResultScreen({
             <Printer size={17} /> {printing ? "Opening printer..." : "Print Photo"}
           </button>
           <p className="text-white/75 text-xs text-center">
-            {isPortrait ? "One portrait on a 4 × 6-inch sheet." : FIXED_BUILD ? "One yellow strip and one purple strip on a 6.3 × 4.3-inch sheet. Cut down the middle." : isTwoStripSheet ? "Two 2 × 6.3-inch strips on one 4 × 6.3-inch sheet. Cut down the middle." : "Two 2 × 6-inch strips on one 4 × 6-inch sheet. Cut down the middle."}
+            {isPortrait ? "One portrait on a 4 × 6-inch sheet." : FIXED_BUILD ? "One yellow strip and one purple strip on a 6.3 × 4.3-inch sheet. Cut down the middle." : isTwoStripSheet ? "Choose borderless 4 × 6.3-inch paper and cut the sheet down the middle." : "Two 2 × 6-inch strips on one 4 × 6-inch sheet. Cut down the middle."}
           </p>
 
           {printError && <p role="alert" className="text-white text-sm">{printError}</p>}
@@ -1012,8 +1012,10 @@ function ResultScreen({
         </div>
       </div>
       {createPortal(<div id="photo-strip-print">{isTwoStripSheet && <style>{`@media print {
-        @page { size: 4in 6.3in; margin: 0; }
-        body > #photo-strip-print, #photo-strip-print img.event-sheet { height: 6.3in; }
+        @page { size: portrait; margin: 0; }
+        html, body { width: 100%; height: 100%; }
+        body > #photo-strip-print { width: 100%; height: 100%; }
+        #photo-strip-print img.event-sheet { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
       }`}</style>}<img className={FIXED_BUILD ? "full-sheet" : isPrintSheet ? "event-sheet" : undefined} src={stripUrl} alt="Printable photo strip, copy 1" />{!FIXED_BUILD && !isPrintSheet && <img src={stripUrl} alt="Printable photo strip, copy 2" />}</div>, document.body)}
     </div>
   );

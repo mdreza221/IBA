@@ -87,7 +87,7 @@ Run `npm install`, then:
 The frontend automatically contacts the API on port 8000 using the same hostname
 used to open the site. To override it, set `VITE_API_URL`.
 
-Printing: click **Print Photo** to open the printer dialog with two identical 2 x 6-inch strips side by side on one 4 x 6-inch (4R) sheet. Cut down the middle to separate them. Choose 4 x 6-inch paper, portrait orientation, no margins, and 100% scale in the printer driver. The print contains only the strips, with no app controls or QR card. Camera previews and saved photos keep the camera's original orientation.
+Click **Print Photo** to open the printer dialog. For the IBA 2R layout, select 4 × 6.3-inch borderless paper in portrait orientation and cut the two strips apart down the middle. The 4R portrait and custom two-strip layouts use 4 × 6-inch paper. Select zero margins and 100% scale where the printer dialog offers those settings. The print contains only the strips, with no app controls or QR card. Camera previews and saved photos keep the camera's original orientation.
 
 Template upload: open the top-right settings, choose Upload / update template, select a vertical 1:3 PNG or JPG (up to 8 MB), adjust the three photo openings in the preview if needed, and click Save template. Reset to default restores the bundled artwork. The template is saved in this device's app profile and used for future captures and printing.
 

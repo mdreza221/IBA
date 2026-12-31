@@ -33,10 +33,17 @@ async function createStripWindow(parent, image) {
     throw new Error('Invalid photo strip');
   }
   const size = nativeImage.createFromDataURL(image).getSize();
+  const extendedStripSheet = isExtendedStripSheet(size);
   const portraitSheet = isEventSheet(size);
   const fullSheet = !portraitSheet && size.width / size.height > 0.5;
   const paperWidth = fullSheet ? '6.3in' : '4in';
-  const paperHeight = fullSheet ? '4.3in' : isExtendedStripSheet(size) ? '6.3in' : '6in';
+  const paperHeight = fullSheet ? '4.3in' : extendedStripSheet ? '6.3in' : '6in';
+  const pageSize = extendedStripSheet ? 'portrait' : `${paperWidth} ${paperHeight}`;
+  // A fixed CSS page size makes Chromium shrink and center the artwork when the driver uses different paper.
+  const fitStripToPaper = extendedStripSheet ? `@media print {
+    html,body{width:100%;height:100%}
+    img.portrait-sheet{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+  }` : '';
   const window = new BrowserWindow({
     show: false, parent, width: 1200, height: 1800, title: 'Print Photo',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -44,7 +51,8 @@ async function createStripWindow(parent, image) {
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Photo Strip</title>
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
-    <style>@page{size:${paperWidth} ${paperHeight};margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;width:${paperWidth};height:${paperHeight};background:white;overflow:hidden}body{display:flex;position:relative}img{display:block;flex:0 0 2in;width:2in;height:6in;object-fit:contain;transform:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}img.portrait-sheet{flex-basis:4in;width:4in;height:${paperHeight}}img.full-sheet{position:absolute;left:50%;top:50%;width:4.3in;height:6.3in;object-fit:fill;transform:translate(-50%,-50%) rotate(90deg)}</style>
+    <style>@page{size:${pageSize};margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;width:${paperWidth};height:${paperHeight};background:white;overflow:hidden}body{display:flex;position:relative}img{display:block;flex:0 0 2in;width:2in;height:6in;object-fit:contain;transform:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}img.portrait-sheet{flex-basis:4in;width:4in;height:${paperHeight}}img.full-sheet{position:absolute;left:50%;top:50%;width:4.3in;height:6.3in;object-fit:fill;transform:translate(-50%,-50%) rotate(90deg)}
+    ${fitStripToPaper}</style>
     </head><body><img class="${fullSheet ? 'full-sheet' : portraitSheet ? 'portrait-sheet' : ''}" src="${image}" alt="Photo strip, copy 1">${fullSheet || portraitSheet ? '' : `<img src="${image}" alt="Photo strip, copy 2">`}</body></html>`;
   try {
     await window.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
