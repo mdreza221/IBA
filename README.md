@@ -3,7 +3,7 @@
 
 ## Offline Android app
 
-Install `release/IBA-1.0.26-Android.apk` on an Android 10 or later device with an up-to-date Android System WebView, then grant camera access. The APK is debug-signed for sideloading and includes the IBA 2R strip and 4R portrait layouts, with Manual mode retakes. Enable Android Auto-rotate to use the booth in portrait or landscape.
+Install `release/IBA-1.0.26-Android.apk` on an Android 10 or later device with an up-to-date Android System WebView, then grant camera access. The APK is debug-signed for sideloading and includes IBA’s 4R three-photo strip and single-portrait layouts, with Manual mode retakes. Enable Android Auto-rotate to use the booth in portrait or landscape.
 
 The app saves the original photos and the finished print sheet to `Pictures/IBA`.
 
@@ -15,7 +15,7 @@ The app saves the original photos and the finished print sheet to `Pictures/IBA`
 
 If Wi-Fi blocks discovery, enter the manual address shown under the Windows pairing code.
 
-The sheet and pairing code are sent over the local network. Successful submission means Windows queued the job. Phone jobs use the selected printer's Windows Printing preferences. Use 6.3 × 4-inch borderless paper for the 2R layout, with one strip on each half. The 4R portrait uses 4 × 6-inch paper. The **Android print** button remains available for a printer configured directly on the phone.
+The sheet and pairing code are sent over the local network. Successful submission means Windows queued the job. Phone jobs use the selected printer's Windows Printing preferences. Both IBA layouts use 4.3 × 6.3-inch borderless paper. Enable the printer’s two-cut option when you want to separate the strips. The **Android print** button remains available for a printer configured directly on the phone.
 
 To rebuild on Windows with Node.js, a JDK, Android SDK platform 35, and build-tools 35.0.0 installed, run:
 
@@ -32,7 +32,7 @@ Windows must allow camera access for desktop apps.
 The app opens full screen. Press **Esc** to leave full screen or **F11** to toggle it.
 Press **Alt** to access the app menu when hidden.
 
-Choose Auto or Manual using the settings icon at the top right. Click **Start Now**, then select **2R** for three shots or **4R** for one portrait. In regular builds, saved custom artwork is available through **Start with custom template** in settings.
+Choose Auto or Manual using the settings icon at the top right. Click **Start Now**, then select **4R · Three-photo strips** or **4R · Single portrait**. In regular builds, saved custom artwork is available through **Start with custom template** in settings.
 In Manual mode, review each shot and select **Retake** or **Use photo**.
 After the last capture, the app automatically saves in `Documents\IBA`:
 
@@ -87,7 +87,7 @@ Run `npm install`, then:
 The frontend automatically contacts the API on port 8000 using the same hostname
 used to open the site. To override it, set `VITE_API_URL`.
 
-Click **Print Photo** to open the printer dialog. For the IBA 2R layout, select 4 × 6.3-inch borderless paper in portrait orientation and cut the two strips apart down the middle. The 4R portrait and custom two-strip layouts use 4 × 6-inch paper. Select zero margins and 100% scale where the printer dialog offers those settings. The print contains only the strips, with no app controls or QR card. Camera previews and saved photos keep the camera's original orientation.
+Click **Print Photo** to open the printer dialog. For either IBA layout, select 4.3 × 6.3-inch borderless paper in portrait orientation. The three-photo layout puts two strips on one sheet for the printer’s optional two-cut setting. Custom two-strip layouts use 4 × 6-inch paper. Select zero margins and 100% scale where the printer dialog offers those settings. The print contains only the photo artwork. Camera previews and saved photos keep the camera's original orientation.
 
 Template upload: open the top-right settings, choose Upload / update template, select a vertical 1:3 PNG or JPG (up to 8 MB), adjust the three photo openings in the preview if needed, and click Save template. Reset to default restores the bundled artwork. The template is saved in this device's app profile and used for future captures and printing.
 

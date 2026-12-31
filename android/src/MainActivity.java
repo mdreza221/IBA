@@ -420,9 +420,12 @@ public final class MainActivity extends Activity {
                     BitmapFactory.Options imageSize = new BitmapFactory.Options();
                     imageSize.inJustDecodeBounds = true;
                     BitmapFactory.decodeByteArray(image, 0, image.length, imageSize);
-                    PrintAttributes.MediaSize paper = imageSize.outWidth == 1200 && imageSize.outHeight == 1890
-                            ? new PrintAttributes.MediaSize("IBA_2R_SHEET", "4 × 6.3 in", 4000, 6300)
-                            : new PrintAttributes.MediaSize("IBA_4R", "4 × 6 in", 4000, 6000);
+                    PrintAttributes.MediaSize paper = new PrintAttributes.MediaSize("IBA_4X6", "4 × 6 in", 4000, 6000);
+                    if (imageSize.outWidth == 1720 && imageSize.outHeight == 2520) {
+                        paper = new PrintAttributes.MediaSize("IBA_4R_FULL", "4.3 × 6.3 in", 4300, 6300);
+                    } else if (imageSize.outWidth == 1200 && imageSize.outHeight == 1890) {
+                        paper = new PrintAttributes.MediaSize("IBA_2R_SHEET", "4 × 6.3 in", 4000, 6300);
+                    }
                     PrintAttributes attributes = new PrintAttributes.Builder()
                             .setMediaSize(paper)
                             .setMinMargins(PrintAttributes.Margins.NO_MARGINS)

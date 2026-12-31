@@ -10,8 +10,12 @@ function isExtendedStripSheet({ width, height }) {
   return width === 1200 && height === 1890;
 }
 
+function isIba4RSheet({ width, height }) {
+  return width === 1720 && height === 2520;
+}
+
 function isEventSheet(size) {
-  return isExtendedStripSheet(size) || (size.width === 1200 && size.height === 1800);
+  return isIba4RSheet(size) || isExtendedStripSheet(size) || (size.width === 1200 && size.height === 1800);
 }
 
 function isPhoneSheet(size) {
@@ -33,14 +37,15 @@ async function createStripWindow(parent, image) {
     throw new Error('Invalid photo strip');
   }
   const size = nativeImage.createFromDataURL(image).getSize();
-  const extendedStripSheet = isExtendedStripSheet(size);
+  const iba4RSheet = isIba4RSheet(size);
+  const fillPaper = iba4RSheet || isExtendedStripSheet(size);
   const portraitSheet = isEventSheet(size);
   const fullSheet = !portraitSheet && size.width / size.height > 0.5;
-  const paperWidth = fullSheet ? '6.3in' : '4in';
-  const paperHeight = fullSheet ? '4.3in' : extendedStripSheet ? '6.3in' : '6in';
-  const pageSize = extendedStripSheet ? 'portrait' : `${paperWidth} ${paperHeight}`;
+  const paperWidth = fullSheet ? '6.3in' : iba4RSheet ? '4.3in' : '4in';
+  const paperHeight = fullSheet ? '4.3in' : fillPaper ? '6.3in' : '6in';
+  const pageSize = fillPaper ? 'portrait' : `${paperWidth} ${paperHeight}`;
   // A fixed CSS page size makes Chromium shrink and center the artwork when the driver uses different paper.
-  const fitStripToPaper = extendedStripSheet ? `@media print {
+  const fitStripToPaper = fillPaper ? `@media print {
     html,body{width:100%;height:100%}
     img.portrait-sheet{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
   }` : '';
@@ -51,12 +56,16 @@ async function createStripWindow(parent, image) {
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Photo Strip</title>
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
-    <style>@page{size:${pageSize};margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;width:${paperWidth};height:${paperHeight};background:white;overflow:hidden}body{display:flex;position:relative}img{display:block;flex:0 0 2in;width:2in;height:6in;object-fit:contain;transform:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}img.portrait-sheet{flex-basis:4in;width:4in;height:${paperHeight}}img.full-sheet{position:absolute;left:50%;top:50%;width:4.3in;height:6.3in;object-fit:fill;transform:translate(-50%,-50%) rotate(90deg)}
+    <style>@page{size:${pageSize};margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;width:${paperWidth};height:${paperHeight};background:white;overflow:hidden}body{display:flex;position:relative}img{display:block;flex:0 0 2in;width:2in;height:6in;object-fit:contain;transform:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}img.portrait-sheet{flex-basis:${paperWidth};width:${paperWidth};height:${paperHeight}}img.full-sheet{position:absolute;left:50%;top:50%;width:4.3in;height:6.3in;object-fit:fill;transform:translate(-50%,-50%) rotate(90deg)}
     ${fitStripToPaper}</style>
-    </head><body><img class="${fullSheet ? 'full-sheet' : portraitSheet ? 'portrait-sheet' : ''}" src="${image}" alt="Photo strip, copy 1">${fullSheet || portraitSheet ? '' : `<img src="${image}" alt="Photo strip, copy 2">`}</body></html>`;
+    </head><body><img class="${fullSheet ? 'full-sheet' : portraitSheet ? 'portrait-sheet' : ''}" alt="Photo strip, copy 1">${fullSheet || portraitSheet ? '' : '<img alt="Photo strip, copy 2">'}</body></html>`;
   try {
     await window.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
-    await window.webContents.executeJavaScript('Promise.all(Array.from(document.images, image => image.decode()))');
+    // Full-resolution sheets can exceed Chromium's navigation URL limit.
+    await window.webContents.executeJavaScript(`Promise.all(Array.from(document.images, image => {
+      image.src = ${JSON.stringify(image)};
+      return image.decode();
+    }))`);
     return window;
   } catch (error) { window.destroy(); throw error; }
 }
@@ -66,7 +75,8 @@ async function printStrip(parent, image, options = {}) {
   const size = nativeImage.createFromDataURL(image).getSize();
   const sheetOptions = isFixedSheet(size)
     ? { landscape: true, pageSize: { width: 109220, height: 160020 } }
-    : isExtendedStripSheet(size) ? { pageSize: { width: 101600, height: 160020 } } : {};
+    : isIba4RSheet(size) ? { pageSize: { width: 109220, height: 160020 } }
+      : isExtendedStripSheet(size) ? { pageSize: { width: 101600, height: 160020 } } : {};
   try {
     return await new Promise((resolve, reject) => {
       window.webContents.print({ ...PRINT_OPTIONS, ...sheetOptions, ...options }, (success, reason) => {
@@ -93,7 +103,21 @@ try {
     }
     $document.DefaultPageSettings = $document.PrinterSettings.DefaultPageSettings
     $document.DocumentName = 'IBA'
-    if ($image.Width -eq 1200 -and $image.Height -eq 1890) {
+    if ($image.Width -eq 1720 -and $image.Height -eq 2520) {
+        $matches4R = {
+            $short = [Math]::Min($_.Width, $_.Height)
+            $long = [Math]::Max($_.Width, $_.Height)
+            [Math]::Abs($short - 430) -le 1 -and [Math]::Abs($long - 630) -le 1
+        }
+        # Keep the driver's current borderless and cut preset when it already uses this stock.
+        $currentPaper = $document.DefaultPageSettings.PaperSize
+        if (!($currentPaper | Where-Object $matches4R)) {
+            $photoPaper = $document.PrinterSettings.PaperSizes | Where-Object $matches4R | Select-Object -First 1
+            if (!$photoPaper) { $photoPaper = [Drawing.Printing.PaperSize]::new('4.3 x 6.3 in', 430, 630) }
+            $document.DefaultPageSettings.PaperSize = $photoPaper
+            $document.DefaultPageSettings.Landscape = ($photoPaper.Width -gt $photoPaper.Height)
+        }
+    } elseif ($image.Width -eq 1200 -and $image.Height -eq 1890) {
         $photoPaper = $document.PrinterSettings.PaperSizes | Where-Object {
             ($_.Width -eq 400 -and $_.Height -eq 630) -or ($_.Width -eq 630 -and $_.Height -eq 400)
         } | Select-Object -First 1

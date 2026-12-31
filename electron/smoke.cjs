@@ -26,7 +26,7 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
   assert.equal(await js('!!document.querySelector(".event-paper")'), true);
   await waitFor('!!document.querySelector(".strip-display .photo-placeholder")');
   const firstStripPhotoTop = await js('document.querySelectorAll(".strip-display .photo-placeholder")[1].parentElement.offsetTop');
-  assert.ok(firstStripPhotoTop >= 16 && firstStripPhotoTop <= 18);
+  assert.ok(firstStripPhotoTop >= 11 && firstStripPhotoTop <= 13);
   assert.equal(await js('document.querySelectorAll(".strip-display .photo-placeholder").length'), 7);
   assert.equal(await js('document.querySelectorAll(".strip-display img").length'), 0);
 
@@ -124,13 +124,13 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
   await waitFor('Array.from(document.querySelectorAll("button")).some(button => !button.disabled && button.textContent.includes("START NOW"))');
   await js('document.querySelector("details summary").click(); document.querySelector("input[value=manual]").click(); Array.from(document.querySelectorAll("button")).find(button => button.textContent.includes("START NOW")).click()');
   await waitFor('document.body.textContent.includes("CHOOSE YOUR FRAME")');
-  assert.deepEqual(await js('Array.from(document.querySelectorAll("main button")).map(button => button.textContent.trim())'), ['← Back', '2R · Three-photo strip', '4R · Single portrait']);
+  assert.deepEqual(await js('Array.from(document.querySelectorAll("main button")).map(button => button.textContent.trim())'), ['← Back', '4R · Three-photo strips', '4R · Single portrait']);
   assert.equal(await js('!!document.querySelector("video")'), false);
   await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent === "← Back").click()');
   await waitFor('!!document.querySelector("details summary")');
   await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.includes("START NOW")).click()');
   await waitFor('document.body.textContent.includes("CHOOSE YOUR FRAME")');
-  await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.startsWith("2R")).click()');
+  await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.includes("Three-photo strips")).click()');
   await waitFor('!!document.querySelector("video") && document.querySelector("video").readyState >= 2');
   assert.equal(await js('getComputedStyle(document.querySelector("video")).transform'), 'matrix(-1, 0, 0, 1, 0, 0)');
   await js("window.ImageCapture = undefined");
@@ -155,7 +155,7 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
   assert.equal(transforms.length, 3);
   assert.ok(transforms.every(([scaleX, translationX, videoWidth]) => scaleX === -1 && translationX === videoWidth));
   const result = await js(`(async () => {
-    const image = document.querySelector('img[alt="Your two 2R photo strips"]');
+    const image = document.querySelector('img[alt="Your 4R sheet with two photo strips"]');
     await image.decode();
     const canvas = document.createElement("canvas");
     canvas.width = image.naturalWidth;
@@ -166,12 +166,12 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
       const [red, green, blue] = ctx.getImageData(x, y, 1, 1).data;
       return Math.abs(red - 133) < 20 && Math.abs(green - 37) < 20 && Math.abs(blue - 186) < 20;
     };
-    const aligned = [285, 900].every(x => [[185, 610], [661, 1086], [1136, 1561]].every(([top, bottom]) =>
+    const aligned = [410, 1290].every(x => [[175, 782], [855, 1462], [1533, 2140]].every(([top, bottom]) =>
       isPhoto(x, top + 2) && isPhoto(x, bottom - 3) && !isPhoto(x, top - 4) && !isPhoto(x, bottom + 4)));
     return [image.naturalWidth, image.naturalHeight, document.querySelectorAll('#photo-strip-print img').length, aligned];
   })()`);
-  assert.deepEqual(result, [1200, 1890, 1, true], 'Both strips must fill their photo openings on a 4 x 6.3-inch sheet');
-  const stripPrint = new Promise((resolve, reject) => {
+  assert.deepEqual(result, [1720, 2520, 1, true], 'Both strips must fill their photo openings on a 4.3 x 6.3-inch sheet');
+  const nextPrint = () => new Promise((resolve, reject) => {
     app.once('browser-window-created', (_event, window) => {
       window.webContents.print = (options, callback) => {
         window.webContents.executeJavaScript('({ images: document.images.length, height: getComputedStyle(document.images[0]).height })')
@@ -185,11 +185,16 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
       };
     });
   });
-  await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.includes("Print Photo")).click()');
-  const { options, layout } = await stripPrint;
-  assert.deepEqual(options.pageSize, { width: 101600, height: 160020 });
-  assert.equal(layout.images, 1);
-  assert.ok(Math.abs(parseFloat(layout.height) - 6.3 * 96) < 0.1);
+  const verify4RPrint = async () => {
+    const print = nextPrint();
+    await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.includes("Print Photo")).click()');
+    const { options, layout } = await print;
+    assert.deepEqual(options.pageSize, { width: 109220, height: 160020 });
+    assert.equal(options.landscape, false);
+    assert.equal(layout.images, 1);
+    assert.ok(Math.abs(parseFloat(layout.height) - 6.3 * 96) < 0.1);
+  };
+  await verify4RPrint();
 
   await mainWindow.loadURL('ponds://app/');
   await waitFor('Array.from(document.querySelectorAll("button")).some(button => !button.disabled && button.textContent.includes("START NOW"))');
@@ -210,23 +215,25 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
       return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.98));
     }
   }; true;`);
-  await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.startsWith("4R")).click()');
+  await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.includes("Single portrait")).click()');
   await waitFor('document.body.textContent.includes("PHOTO 1 OF 1")');
-  await waitFor(`document.querySelector('img[alt="Your 4R portrait"]')?.naturalWidth === 1200`);
+  await waitFor(`document.querySelector('img[alt="Your 4R portrait"]')?.naturalWidth === 1720`);
   assert.deepEqual(await js(`(async () => {
     const portrait = document.querySelector('img[alt="Your 4R portrait"]');
     const artwork = new Image();
     artwork.src = "/templates/iba-4r.png";
     await artwork.decode();
     const canvas = document.createElement("canvas");
-    canvas.width = 1200; canvas.height = 1800;
+    canvas.width = portrait.naturalWidth; canvas.height = portrait.naturalHeight;
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(artwork, 33, 30, 1152, 1728, 0, 0, 1200, 1800);
+    const cropHeight = 1152 * 6.3 / 4.3;
+    ctx.drawImage(artwork, 33, 30 + (1728 - cropHeight) / 2, 1152, cropHeight, 0, 0, canvas.width, canvas.height);
     const sampleBefore = ctx.getImageData(450, 420, 1, 1).data;
     ctx.drawImage(portrait, 0, 0);
     const sampleAfter = ctx.getImageData(450, 420, 1, 1).data;
     return [portrait.naturalHeight, sampleBefore.some((value, i) => Math.abs(value - sampleAfter[i]) > 25)];
-  })()`), [1800, true]);
+  })()`), [2520, true]);
+  await verify4RPrint();
   assert.deepEqual(await js("window.stillSettings"), { imageWidth: 4000, imageHeight: 3000 });
   const originalPath = path.join(root, store.data.sessions[0].photos_folder, "photo-1.jpg");
   assert.deepEqual(nativeImage.createFromPath(originalPath).getSize(), { width: 4000, height: 3000 });
@@ -239,6 +246,6 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
     return Array.isArray(rows) && rows.length > 0;
   })()`);
   assert.equal(apiCheck, true);
-  console.log('PASS: frame picker, two-strip sheet export, upload/save/reload/custom export/reset template, capture modes, mirrored and unmirrored photos, save retry, two-copy 4R print, local admin API, 12 MP still capture and video fallback');
+  console.log('PASS: frame picker, 4R strip sheet and portrait printing, upload/save/reload/custom export/reset template, capture modes, mirrored and unmirrored photos, save retry, local admin API, 12 MP still capture and video fallback');
   clearTimeout(deadline); app.exit(0);
 })().catch(error => { console.error(error); clearTimeout(deadline); app.exit(1); });

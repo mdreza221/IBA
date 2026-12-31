@@ -17,8 +17,11 @@ import { loadBoothTemplate, saveBoothTemplate, validateTemplate, type ArtworkCro
 
 const FIXED_BUILD = import.meta.env.VITE_FIXED_BUILD === "true";
 const FRAME_HEIGHT = 1800;
-const TWO_STRIP_HEIGHT = 1890;
-const TWO_STRIP_INSET = (TWO_STRIP_HEIGHT - FRAME_HEIGHT) / 2;
+const EVENT_FRAME_WIDTH = 1200;
+// Both IBA layouts use 4.3 × 6.3-inch paper at 400 DPI.
+const EVENT_SHEET_WIDTH = 1720;
+const EVENT_SHEET_HEIGHT = 2520;
+const EVENT_FRAME_HEIGHT = EVENT_FRAME_WIDTH * EVENT_SHEET_HEIGHT / EVENT_SHEET_WIDTH;
 const STRIP_ARTWORK = "/templates/iba-2r.png";
 const PORTRAIT_ARTWORK = "/templates/iba-4r.png";
 const EVENT_INK = "#321c22";
@@ -198,19 +201,22 @@ interface LogoConfig {
 const PHOTO_WINDOWS = [47, 258, 469].map(y => ({ x: 29 / 289 * 600, y: y / 865 * 1800, width: 232 / 289 * 600, height: 185 / 865 * 1800 }));
 
 function eventFrame(name: string, image: string, artworkCrop: ArtworkCrop, openings: number[][]): BoothTemplate {
+  const cropHeight = artworkCrop.width * EVENT_SHEET_HEIGHT / EVENT_SHEET_WIDTH;
+  const cropY = artworkCrop.y + (artworkCrop.height - cropHeight) / 2;
   return {
-    name, image, artworkCrop, width: 1200,
+    name, image, width: EVENT_FRAME_WIDTH,
+    artworkCrop: { ...artworkCrop, y: cropY, height: cropHeight },
     windows: openings.map(([left, top, right, bottom]) => ({
-      x: (left - artworkCrop.x) * 1200 / artworkCrop.width,
-      y: (top - artworkCrop.y) * FRAME_HEIGHT / artworkCrop.height,
-      width: (right - left) * 1200 / artworkCrop.width,
-      height: (bottom - top) * FRAME_HEIGHT / artworkCrop.height,
+      x: (left - artworkCrop.x) * EVENT_FRAME_WIDTH / artworkCrop.width,
+      y: (top - cropY) * EVENT_FRAME_HEIGHT / cropHeight,
+      width: (right - left) * EVENT_FRAME_WIDTH / artworkCrop.width,
+      height: (bottom - top) * EVENT_FRAME_HEIGHT / cropHeight,
     })),
   };
 }
 
 const EVENT_FRAMES = [
-  eventFrame("2R · Three-photo strip", STRIP_ARTWORK,
+  eventFrame("4R · Three-photo strips", STRIP_ARTWORK,
     { x: 33, y: 31, width: 1205, height: 1800, sourceWidth: 1302, sourceHeight: 1897 },
     [[84, 582], [689, 1187]].flatMap(([left, right]) =>
       [[171, 596], [647, 1072], [1122, 1547]].map(([top, bottom]) => [left, top, right, bottom]))),
@@ -236,7 +242,7 @@ interface TemplateConfig {
   backgroundImage?: string;
   artworkWidth?: number;
   artworkCrop?: ArtworkCrop;
-  artworkInset?: number;
+  artworkHeight?: number;
   photoWindows?: PhotoWindow[];
   id: number;
   name: string;
@@ -260,7 +266,7 @@ function makeDefaultTemplate(name = EVENT_FRAMES[0].name, artwork = EVENT_FRAMES
     backgroundImage: artwork.image,
     artworkWidth: artwork.width,
     artworkCrop: artwork.artworkCrop,
-    artworkInset: artwork === EVENT_FRAMES[0] ? TWO_STRIP_INSET : undefined,
+    artworkHeight: EVENT_FRAMES.includes(artwork) ? EVENT_FRAME_HEIGHT : undefined,
     photoWindows: artwork.windows,
     id: Date.now(),
     name,
@@ -283,9 +289,9 @@ function makeDefaultTemplate(name = EVENT_FRAMES[0].name, artwork = EVENT_FRAMES
 
 async function buildStrip(photos: string[], template: BoothTemplate): Promise<string> {
   const canvas = document.createElement("canvas");
-  canvas.width = FIXED_BUILD ? 1280 : (template.width ?? 600);
-  const isTwoStripSheet = template === EVENT_FRAMES[0];
-  canvas.height = FIXED_BUILD ? 1875 : isTwoStripSheet ? TWO_STRIP_HEIGHT : FRAME_HEIGHT;
+  const isEventSheet = EVENT_FRAMES.includes(template);
+  canvas.width = FIXED_BUILD ? 1280 : isEventSheet ? EVENT_SHEET_WIDTH : (template.width ?? 600);
+  canvas.height = FIXED_BUILD ? 1875 : isEventSheet ? EVENT_SHEET_HEIGHT : FRAME_HEIGHT;
   const ctx = canvas.getContext("2d")!;
   const loadImage = (src: string): Promise<HTMLImageElement> => new Promise((resolve, reject) => {
     const image = new Image();
@@ -298,16 +304,9 @@ async function buildStrip(photos: string[], template: BoothTemplate): Promise<st
     loadImage(frame.image),
     Promise.all(photos.slice(0, 3).map(loadImage)),
   ]);
-  const artworkWidth = FIXED_BUILD ? artwork.naturalWidth : canvas.width;
-  const artworkHeight = FIXED_BUILD ? artwork.naturalHeight : FRAME_HEIGHT;
-  if (isTwoStripSheet && !FIXED_BUILD) {
-    // Extend the parchment around the artwork while preserving photo proportions.
-    ctx.fillStyle = EVENT_PARCHMENT;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.translate(0, TWO_STRIP_INSET);
-  } else {
-    ctx.scale(canvas.width / artworkWidth, canvas.height / artworkHeight);
-  }
+  const artworkWidth = FIXED_BUILD ? artwork.naturalWidth : (template.width ?? 600);
+  const artworkHeight = FIXED_BUILD ? artwork.naturalHeight : isEventSheet ? EVENT_FRAME_HEIGHT : FRAME_HEIGHT;
+  ctx.scale(canvas.width / artworkWidth, canvas.height / artworkHeight);
   const crop = frame.artworkCrop;
   if (crop) {
     ctx.drawImage(artwork, crop.x, crop.y, crop.width, crop.height, 0, 0, artworkWidth, artworkHeight);
@@ -514,7 +513,7 @@ function WelcomeScreen({ onStart, onStartCustom, requesting = false, error, capt
 
           <p className="mb-3 text-lg font-semibold">Memories are forever</p>
           <p className="mb-7 max-w-xs text-sm leading-relaxed">
-            {FIXED_BUILD ? "Take three photos and get a yellow strip and a purple strip." : "Choose a 2R photo strip or a 4R portrait, then capture and print your photos."}
+            {FIXED_BUILD ? "Take three photos and get a yellow strip and a purple strip." : "Choose three-photo strips or a single portrait. Both print on one 4R sheet."}
           </p>
 
 
@@ -926,7 +925,6 @@ function ResultScreen({
 }: {
   stripUrl: string; userName: string; isPortrait: boolean; isPrintSheet: boolean; onDownload: () => void; onNext: () => void;
 }) {
-  const isTwoStripSheet = !FIXED_BUILD && isPrintSheet && !isPortrait;
   const [printing, setPrinting] = useState(false);
   const [printError, setPrintError] = useState<string | null>(null);
   const handlePrint = async () => {
@@ -968,7 +966,7 @@ function ResultScreen({
         <div className="strip-display strip-enter flex-shrink-0 p-5">
           <img
             src={stripUrl}
-            alt={isPortrait ? "Your 4R portrait" : isPrintSheet ? "Your two 2R photo strips" : "Your photo strip"}
+            alt={isPortrait ? "Your 4R portrait" : isPrintSheet ? "Your 4R sheet with two photo strips" : "Your photo strip"}
             className={`${FIXED_BUILD || isPrintSheet ? "w-64" : "w-36"} max-w-full`}
             style={{
               boxShadow: "0 36px 72px rgba(0,0,0,0.65), 0 0 0 3px rgba(255,255,255,0.1)",
@@ -998,7 +996,7 @@ function ResultScreen({
             <Printer size={17} /> {printing ? "Opening printer..." : "Print Photo"}
           </button>
           <p className="text-white/75 text-xs text-center">
-            {isPortrait ? "One portrait on a 4 × 6-inch sheet." : FIXED_BUILD ? "One yellow strip and one purple strip on a 6.3 × 4.3-inch sheet. Cut down the middle." : isTwoStripSheet ? "Choose borderless 4 × 6.3-inch paper and cut the sheet down the middle." : "Two 2 × 6-inch strips on one 4 × 6-inch sheet. Cut down the middle."}
+            {FIXED_BUILD ? "One yellow strip and one purple strip on a 6.3 × 4.3-inch sheet. Cut down the middle." : isPortrait ? "Choose borderless 4.3 × 6.3-inch paper for your portrait." : isPrintSheet ? "Choose borderless 4.3 × 6.3-inch paper. Use your printer’s two-cut option to separate the strips." : "Two 2 × 6-inch strips on one 4 × 6-inch sheet. Cut down the middle."}
           </p>
 
           {printError && <p role="alert" className="text-white text-sm">{printError}</p>}
@@ -1011,7 +1009,7 @@ function ResultScreen({
           </button>
         </div>
       </div>
-      {createPortal(<div id="photo-strip-print">{isTwoStripSheet && <style>{`@media print {
+      {createPortal(<div id="photo-strip-print">{isPrintSheet && <style>{`@media print {
         @page { size: portrait; margin: 0; }
         html, body { width: 100%; height: 100%; }
         body > #photo-strip-print { width: 100%; height: 100%; }
@@ -1119,9 +1117,8 @@ const SAMPLE_PHOTOS = [
 ];
 
 function StripPreview({ config, scale = 0.3, photos = SAMPLE_PHOTOS, showPlaceholders = false }: { config: TemplateConfig; scale?: number; photos?: string[]; showPlaceholders?: boolean }) {
-  const W = config.artworkWidth ?? 600, H = FRAME_HEIGHT;
-  const inset = config.artworkInset ?? 0;
-  const sW = W * scale, sH = (H + inset * 2) * scale;
+  const W = config.artworkWidth ?? 600, H = config.artworkHeight ?? FRAME_HEIGHT;
+  const sW = W * scale, sH = H * scale;
   const crop = config.artworkCrop;
   const artworkStyle: React.CSSProperties = crop ? {
     backgroundSize: `${sW * crop.sourceWidth / crop.width}px ${H * scale * crop.sourceHeight / crop.height}px`,
@@ -1136,7 +1133,7 @@ function StripPreview({ config, scale = 0.3, photos = SAMPLE_PHOTOS, showPlaceho
   return (
     <div style={{ width: sW, height: sH, position: "relative", overflow: "hidden", flexShrink: 0, ...bgStyle }}>
       {config.backgroundImage && <div aria-hidden="true" style={{
-        position: "absolute", left: 0, right: 0, top: inset * scale, height: H * scale,
+        position: "absolute", left: 0, right: 0, top: 0, height: sH,
         backgroundImage: `url(${config.backgroundImage})`,
         filter: showPlaceholders ? "grayscale(1) sepia(0.55)" : undefined,
         ...artworkStyle,
@@ -1179,7 +1176,7 @@ function StripPreview({ config, scale = 0.3, photos = SAMPLE_PHOTOS, showPlaceho
         const photo = photos[i % 3];
         const isPolaroid = frame.shape === "polaroid";
         const window = config.backgroundImage ? (config.photoWindows || PHOTO_WINDOWS)[i] : { x: 48, y: 140 + i * 510, width: 504, height: 460 };
-        const fx = window.x * scale, fy = (window.y + inset) * scale;
+        const fx = window.x * scale, fy = window.y * scale;
         const fw = window.width * scale, fh = window.height * scale;
         const photoH = isPolaroid ? fh * 0.82 : fh;
 
@@ -2352,7 +2349,7 @@ function BoothApp() {
         return <GeneratingScreen photos={photos} frame={selectedFrame} />;
       case "result":
         return stripUrl
-          ? <ResultScreen isPrintSheet={selectedFrame.width === 1200} isPortrait={selectedFrame.windows.length === 1} stripUrl={stripUrl} userName="" onDownload={handleDownload} onNext={() => setScreen("thankyou")} />
+          ? <ResultScreen isPrintSheet={EVENT_FRAMES.includes(selectedFrame)} isPortrait={selectedFrame.windows.length === 1} stripUrl={stripUrl} userName="" onDownload={handleDownload} onNext={() => setScreen("thankyou")} />
           : null;
       case "thankyou":
         return stripUrl ? <ThankYouScreen stripUrl={stripUrl} onReset={resetBooth} /> : null;
